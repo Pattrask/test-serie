@@ -1,0 +1,868 @@
+<title>McLovin</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Baloo+2:wght@500;700;800&display=swap">
+<style>
+  :root{
+    --theater:#12141a; --chrome:#1b1e26; --edge:#2a2f3c;
+    --ui:#ece7db; --ui-dim:#98a0ae; --accent:#e8a13c; --accent-deep:#b5741f;
+    --sub-bg:rgba(9,10,14,.85); --card:#f6efdb; --ink:#23262e;
+  }
+  *{box-sizing:border-box; margin:0}
+  html,body{height:100%}
+  body{
+    background:var(--theater); color:var(--ui);
+    font-family:'Baloo 2','Trebuchet MS',sans-serif;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    min-height:100vh; padding:clamp(8px,2vw,28px); gap:14px;
+  }
+  .marquee{
+    font-family:'Luckiest Guy','Arial Black',sans-serif;
+    color:var(--accent); letter-spacing:.06em; font-size:clamp(15px,2.2vw,22px);
+    text-shadow:0 2px 0 rgba(0,0,0,.5);
+  }
+  .marquee small{color:var(--ui-dim); font-family:'Baloo 2',sans-serif; letter-spacing:.02em; font-weight:600}
+  .tv{
+    width:min(1120px,96vw); background:#000; border-radius:18px;
+    box-shadow:0 0 0 4px #060709, 0 0 0 6px var(--edge), 0 30px 80px rgba(0,0,0,.7);
+    overflow:hidden; position:relative;
+  }
+  .stage{position:relative; aspect-ratio:16/9; background:#0a0b0f; cursor:pointer; overflow:hidden}
+  .stage svg{position:absolute; inset:0; width:100%; height:100%; display:block}
+  .fade{transition:opacity .28s ease}
+  .hidden{opacity:0 !important; pointer-events:none}
+
+  /* ---- overlays ---- */
+  .slate{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    background:rgba(8,9,13,.92); z-index:6; text-align:center; padding:4%;
+  }
+  .slate h2{
+    font-family:'Luckiest Guy','Arial Black',sans-serif; color:var(--card);
+    font-size:clamp(20px,4vw,44px); letter-spacing:.05em; text-wrap:balance;
+  }
+  .slate .eyebrow{display:block; color:var(--accent); font-size:.55em; margin-bottom:.4em}
+
+  .narr{
+    position:absolute; left:50%; top:7%; transform:translateX(-50%);
+    width:min(86%,760px); z-index:5;
+    background:var(--card); color:var(--ink);
+    border:3px solid var(--ink); border-radius:12px;
+    padding:.7em 1em; font-style:italic; font-weight:600;
+    font-size:clamp(12px,1.7vw,18px); line-height:1.45; text-align:center;
+    box-shadow:0 8px 0 rgba(0,0,0,.35);
+  }
+  .narr::before{content:"REGI"; font-style:normal; display:block; font-size:.62em;
+    letter-spacing:.28em; color:var(--accent-deep); font-weight:800; margin-bottom:.25em}
+
+  .subs{
+    position:absolute; left:50%; bottom:3.5%; transform:translateX(-50%);
+    width:min(92%,900px); z-index:5; display:flex; flex-direction:column; align-items:center; gap:6px;
+  }
+  .subs .who{
+    font-family:'Luckiest Guy','Arial Black',sans-serif; letter-spacing:.08em;
+    font-size:clamp(11px,1.5vw,16px); color:#fff; padding:.22em .8em .1em;
+    border-radius:999px; border:2px solid rgba(0,0,0,.45); text-shadow:0 1px 0 rgba(0,0,0,.4);
+  }
+  .subs .txt{
+    background:var(--sub-bg); color:#fff; border-radius:10px;
+    padding:.5em .9em; font-weight:700; text-align:center;
+    font-size:clamp(14px,2vw,21px); line-height:1.4; max-width:100%;
+    box-shadow:0 3px 12px rgba(0,0,0,.45);
+  }
+
+  .idcard{
+    position:absolute; right:5%; top:12%; z-index:5; transform:rotate(4deg);
+    width:clamp(180px,30%,300px); background:linear-gradient(160deg,#f2f6f9,#cfe0ea);
+    border:3px solid var(--ink); border-radius:12px; color:var(--ink);
+    padding:10px 12px; box-shadow:0 14px 30px rgba(0,0,0,.5);
+    font-size:clamp(9px,1.3vw,14px); font-weight:700;
+  }
+  .idcard .idhead{font-family:'Luckiest Guy',sans-serif; font-size:1.05em; letter-spacing:.1em;
+    color:#20456b; border-bottom:2px solid #20456b; padding-bottom:2px; margin-bottom:6px}
+  .idcard .idrow{display:flex; gap:8px; align-items:center}
+  .idcard .idname{font-family:'Luckiest Guy',sans-serif; font-size:1.5em; letter-spacing:.06em}
+  .idcard .idfoto{flex:none; width:34%; aspect-ratio:3/3.4; background:#e9dcc3;
+    border:2px solid var(--ink); border-radius:6px; overflow:hidden}
+  .idcard .idfoto svg{width:100%; height:100%; display:block}
+  .idcard ul{list-style:none; line-height:1.5}
+
+  .hint{
+    position:absolute; right:2.5%; bottom:3.5%; z-index:4; color:#fff; opacity:.85;
+    background:rgba(9,10,14,.6); border-radius:8px; padding:.3em .7em;
+    font-size:clamp(10px,1.3vw,13px); font-weight:600;
+  }
+
+  .cardface{
+    position:absolute; inset:0; z-index:3; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:.4em; text-align:center; padding:5%;
+  }
+  .cardface .kicker{font-weight:800; letter-spacing:.3em; color:var(--accent); font-size:clamp(11px,1.6vw,16px)}
+  .cardface h1{
+    font-family:'Luckiest Guy','Arial Black',sans-serif; color:var(--card);
+    font-size:clamp(42px,9vw,110px); letter-spacing:.04em; line-height:.95;
+    text-shadow:0 6px 0 var(--accent-deep), 0 12px 24px rgba(0,0,0,.6);
+  }
+  .cardface p{color:var(--ui-dim); font-weight:600; font-size:clamp(12px,1.8vw,18px); max-width:34em}
+
+  /* ---- rain ---- */
+  .rain{position:absolute; inset:0; z-index:2; pointer-events:none; opacity:.5;
+    background:
+      repeating-linear-gradient(105deg, transparent 0 26px, rgba(210,225,240,.35) 26px 27px, transparent 27px 60px),
+      repeating-linear-gradient(105deg, transparent 0 44px, rgba(210,225,240,.22) 44px 45px, transparent 45px 90px);
+    animation:rainfall .5s linear infinite;
+  }
+  @keyframes rainfall{to{background-position:-60px 220px, -90px 340px}}
+
+  /* ---- characters ---- */
+  .char{transform-box:fill-box; transform-origin:50% 100%}
+  .char.talking{animation:bob .34s ease-in-out infinite alternate}
+  @keyframes bob{from{transform:translateY(0)}to{transform:translateY(-7px)}}
+  .char .m-open{opacity:0}
+  .char.talking .m-open{animation:flap .24s steps(1) infinite}
+  .char.talking .m-closed{animation:flapinv .24s steps(1) infinite}
+  @keyframes flap{0%,49%{opacity:1}50%,100%{opacity:0}}
+  @keyframes flapinv{0%,49%{opacity:0}50%,100%{opacity:1}}
+  .char .lid{opacity:0}
+  .char .lid{animation:blink 5.2s infinite}
+  @keyframes blink{0%,95.4%,99.2%,100%{opacity:0}96%,98.6%{opacity:1}}
+  .char .sg{display:none}
+  .char.is-mclovin .sg{display:block}
+  .char.is-mclovin .spec{display:none}
+  .lightbar .b1{animation:blink1 .8s steps(1) infinite}
+  .lightbar .b2{animation:blink2 .8s steps(1) infinite}
+  @keyframes blink1{0%,49%{opacity:1}50%,100%{opacity:.15}}
+  @keyframes blink2{0%,49%{opacity:.15}50%,100%{opacity:1}}
+  .discocone{transform-box:fill-box; transform-origin:50% 0%; animation:sweep 5s ease-in-out infinite alternate}
+  @keyframes sweep{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
+  .tumble{animation:tumble 6s linear infinite}
+  @keyframes tumble{from{transform:translateX(-140px)}to{transform:translateX(1760px)}}
+
+  /* ---- deck ---- */
+  .deck{
+    background:var(--chrome); border-top:2px solid var(--edge);
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    padding:10px 14px;
+  }
+  .deck button{
+    font-family:'Baloo 2','Trebuchet MS',sans-serif; font-weight:800;
+    background:#242938; color:var(--ui); border:2px solid var(--edge);
+    border-radius:10px; padding:.42em .9em; font-size:14px; cursor:pointer;
+  }
+  .deck button:hover{border-color:var(--accent)}
+  .deck button:focus-visible, .deck select:focus-visible, .stage:focus-visible{
+    outline:3px solid var(--accent); outline-offset:2px;
+  }
+  .deck button.primary{background:var(--accent); border-color:var(--accent-deep); color:#241a08; min-width:7.5em}
+  .deck select{
+    font-family:inherit; font-weight:700; background:#242938; color:var(--ui);
+    border:2px solid var(--edge); border-radius:10px; padding:.4em .5em; font-size:13px; cursor:pointer;
+  }
+  .deck .meta{margin-left:auto; text-align:right; line-height:1.25}
+  .deck .meta b{color:var(--accent); font-variant-numeric:tabular-nums}
+  .deck .meta span{display:block; color:var(--ui-dim); font-size:12px; font-weight:600}
+  .bar{height:4px; background:#0c0e13}
+  .bar i{display:block; height:100%; width:0; background:var(--accent); transition:width .25s ease}
+  .foot{color:var(--ui-dim); font-size:12.5px; font-weight:600; text-align:center; max-width:70ch; line-height:1.5}
+
+  @media (prefers-reduced-motion: reduce){
+    .char.talking,.rain,.discocone,.tumble,.lightbar .b1,.lightbar .b2{animation:none}
+    .rain{display:none}
+  }
+</style>
+
+<div class="marquee">TEST-SERIE <small>· S01E01 · "McLovin" · animerad med röster &amp; text</small></div>
+
+<div class="tv">
+  <div class="stage" id="stage" tabindex="0" aria-label="Scen – klicka för nästa replik">
+    <svg id="world" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+    <div class="rain fade hidden" id="rain"></div>
+    <div class="cardface fade hidden" id="cardface"></div>
+    <div class="narr fade hidden" id="narr"></div>
+    <div class="subs fade hidden" id="subs"><span class="who" id="who"></span><span class="txt" id="txt"></span></div>
+    <div class="idcard fade hidden" id="idcard">
+      <div class="idhead">ID-KORT · KUNGARIKET HAWAII</div>
+      <div class="idrow">
+        <div class="idfoto"><svg viewBox="0 0 100 112" id="idfoto"></svg></div>
+        <div>
+          <div class="idname">McLOVIN</div>
+          <ul><li>Född: Hawaii</li><li>Ålder: 25</li><li>Organdonator: JA</li></ul>
+        </div>
+      </div>
+    </div>
+    <div class="hint fade" id="hint">Klicka på scenen för nästa replik →</div>
+    <div class="slate fade hidden" id="slate"><h2><span class="eyebrow" id="slateNo"></span><span id="slateTxt"></span></h2></div>
+  </div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="deck">
+    <button id="btnPrev" title="Föregående scen">◀◀ Scen</button>
+    <button id="btnPlay" class="primary">▶ Spela</button>
+    <button id="btnNext" title="Nästa scen">Scen ▶▶</button>
+    <label>
+      <select id="voiceMode" title="Röstläge">
+        <option value="tal">🗣 Röster: Uppläsning</option>
+        <option value="mumsel">🎵 Röster: Mumsel</option>
+        <option value="tyst">🔇 Röster: Tyst</option>
+      </select>
+    </label>
+    <div class="meta"><b id="metaTop">Scen 1/15</b><span id="metaSub">Redo</span></div>
+  </div>
+</div>
+
+<p class="foot">"Uppläsning" använder din webbläsares inbyggda talsyntes (svensk röst om det finns).
+"Mumsel" ger varje figur ett eget syntat babbel i South Park-anda. Mellanslag = spela/pausa,
+högerpil = nästa replik. Manus: <em>avsnitt/S01E01-mclovin.md</em>.</p>
+
+<script>
+'use strict';
+/* ============================== KARAKTÄRER ============================== */
+const CHARS = {
+  kalle:   {name:'KALLE',   color:'#7d8f3e', pitch:1.6, rate:1.12, freq:340, wave:'triangle',
+            look:{skin:'#f2d4ac', hair:'spiky', hairColor:'#8a5a2b', top:'stripes', pants:'#c9a86b', shoes:'#7c4a24', backpack:true}},
+  stoffe:  {name:'STOFFE',  color:'#4a6fa5', pitch:0.78, rate:1.05, freq:150, wave:'square',
+            look:{skin:'#f6ddb5', hair:'curly', hairColor:'#5b3a21', top:'flannel', pants:'#3c4f6e', shoes:'#23262e', wide:true}},
+  bertil:  {name:'BERTIL',  color:'#b06a2a', pitch:1.2, rate:0.95, freq:262, wave:'triangle',
+            look:{skin:'#f2d4ac', hair:'short', hairColor:'#4e3a1f', top:'vest', pants:'#4a4a52', shoes:'#23262e', glasses:true}},
+  mclovin: {name:'McLOVIN', color:'#d17f1f', pitch:0.92, rate:0.8, freq:210, wave:'sawtooth', stageKey:'bertil'},
+  johan:   {name:'TÄNK-JOHAN', color:'#c05548', pitch:1.0, rate:1.0, freq:230, wave:'triangle',
+            look:{skin:'#ecc9a0', hair:'cap', hairColor:'#3c2d1c', capColor:'#c0392b', top:'tee', topColor:'#8b8f96', pants:'#54586a', shoes:'#d8d8d8'}},
+  rune:    {name:'RUNE',    color:'#3f7d54', pitch:0.6, rate:0.72, freq:110, wave:'square',
+            look:{skin:'#e9c9a4', hair:'bald', hairColor:'#b9bcc2', top:'uniform', topColor:'#2f6b46', pants:'#33383f', shoes:'#23262e', mustache:true, stern:true, tag:true}},
+  luffare: {name:'MANNEN',  color:'#7a6a52', pitch:0.72, rate:0.92, freq:140, wave:'sawtooth',
+            look:{skin:'#e3bd93', hair:'beanie', hairColor:'#4a4438', capColor:'#5c5344', top:'coat', topColor:'#6e5a3e', pants:'#4c4438', shoes:'#3a342b', beard:true, mimehands:true}},
+  roger:   {name:'ROGER',   color:'#8a5aa0', pitch:1.1, rate:1.1, freq:250, wave:'sawtooth',
+            look:{skin:'#efcfa6', hair:'messy', hairColor:'#7a4a2a', top:'robe', topColor:'#7c2f3e', pants:'#8c8f96', shoes:'#caa46a'}},
+  larsson: {name:'KONSTAPEL LARSSON', color:'#4a5f8c', pitch:0.85, rate:1.0, freq:175, wave:'square',
+            look:{skin:'#f0d0a8', hair:'police', hairColor:'#8a6a3a', top:'police', pants:'#2c3550', shoes:'#181a20', mustache:true}},
+  berg:    {name:'KONSTAPEL BERG', color:'#5d76ad', pitch:1.35, rate:1.1, freq:330, wave:'square',
+            look:{skin:'#ead0b2', hair:'police', hairColor:'#3a2d1e', top:'police', pants:'#2c3550', shoes:'#181a20'}},
+  ankare:  {name:'NYHETSANKARET', color:'#7a5f9e', pitch:1.0, rate:1.15, freq:200, wave:'triangle',
+            look:{skin:'#eecfae', hair:'helmet', hairColor:'#2e2622', top:'suit', topColor:'#494f60', pants:'#33363f', shoes:'#23262e', tie:'#a33b3b'}},
+  larare:  {name:'LÄRAREN', color:'#6b7a6e', pitch:0.88, rate:0.9, freq:160, wave:'triangle',
+            look:{skin:'#ecd0ae', hair:'sidepart', hairColor:'#9a9483', top:'cardigan', topColor:'#6e6a52', pants:'#5a5a5a', shoes:'#3a342b', glasses:true, stern:true}},
+  anna:    {name:'ANNA',    color:'#c06a8a', pitch:1.45, rate:1.05, freq:400, wave:'triangle',
+            look:{skin:'#f4d6b0', hair:'pony', hairColor:'#caa04a', top:'tee', topColor:'#d98aa8', pants:'#7080a0', shoes:'#caced8'}},
+};
+const S = 5; // global stroke width
+const INK = '#20242b';
+function el(t, at, inner){ let s='<'+t; for(const k in at) s+=' '+k+'="'+at[k]+'"'; return s+'>'+(inner||'')+'</'+t+'>'; }
+
+/* Bygger en South Park-aktig figur. Origo = fötterna, höjd ≈ 380 enheter. */
+function charSVG(key, opt){
+  opt = opt || {};
+  const base = CHARS[key], L = base.look, sk = L.skin;
+  const wide = L.wide ? 1.28 : 1;
+  const bw = 150*wide, bx = -bw/2;
+  const st = 'stroke="'+INK+'" stroke-width="'+S+'" stroke-linejoin="round" stroke-linecap="round"';
+  let p = '';
+
+  // ryggsäck bakom kroppen
+  if (L.backpack) p += '<rect x="'+(bx-18)+'" y="-238" width="36" height="100" rx="14" fill="#33363f" '+st+'/>';
+
+  // ben + skor
+  const legW=44, legGap=6;
+  p += '<rect x="'+(-legW-legGap/2)+'" y="-122" width="'+legW+'" height="112" rx="16" fill="'+L.pants+'" '+st+'/>';
+  p += '<rect x="'+(legGap/2)+'" y="-122" width="'+legW+'" height="112" rx="16" fill="'+L.pants+'" '+st+'/>';
+  p += '<ellipse cx="'+(-legW/2-legGap/2-6)+'" cy="-8" rx="36" ry="16" fill="'+L.shoes+'" '+st+'/>';
+  p += '<ellipse cx="'+(legW/2+legGap/2+6)+'" cy="-8" rx="36" ry="16" fill="'+L.shoes+'" '+st+'/>';
+
+  // kropp
+  const topFill = {stripes:'url(#pStripes)', flannel:'url(#pFlannel)'}[L.top] || (L.topColor||'#888');
+  if (L.top==='coat'){
+    p += '<rect x="'+(bx-8)+'" y="-240" width="'+(bw+16)+'" height="170" rx="34" fill="'+L.topColor+'" '+st+'/>';
+    p += '<line x1="0" y1="-232" x2="0" y2="-84" stroke="'+INK+'" stroke-width="'+S+'"/>';
+  } else if (L.top==='robe'){
+    p += '<rect x="'+(bx-6)+'" y="-238" width="'+(bw+12)+'" height="150" rx="34" fill="'+L.topColor+'" '+st+'/>';
+    p += '<path d="M-26 -234 L0 -168 L26 -234" fill="#e8dfc8" '+st+'/>';
+    p += '<rect x="'+(bx-6)+'" y="-150" width="'+(bw+12)+'" height="16" rx="8" fill="#5c1f2c" '+st+'/>';
+  } else if (L.top==='vest'){
+    p += '<rect x="'+bx+'" y="-236" width="'+bw+'" height="132" rx="34" fill="#f4f1e8" '+st+'/>';
+    p += '<rect x="'+(bx+16)+'" y="-236" width="'+(bw-32)+'" height="132" rx="30" fill="#a3591f" '+st+'/>';
+    p += '<path d="M-20 -232 L0 -204 L20 -232" fill="#f4f1e8" '+st+'/>';
+  } else {
+    p += '<rect x="'+bx+'" y="-236" width="'+bw+'" height="132" rx="34" fill="'+topFill+'" '+st+'/>';
+    if (L.top==='flannel') p += '<rect x="-34" y="-228" width="68" height="116" rx="18" fill="#f4f1e8" '+st+'/>';
+    if (L.top==='suit'){ p += '<path d="M-24 -232 L0 -196 L24 -232" fill="#f4f1e8" '+st+'/>';
+      p += '<path d="M-7 -224 L7 -224 L4 -170 L-4 -170 Z" fill="'+(L.tie||'#a33b3b')+'" stroke="'+INK+'" stroke-width="3"/>'; }
+    if (L.top==='cardigan') p += '<line x1="0" y1="-230" x2="0" y2="-110" stroke="'+INK+'" stroke-width="'+S+'" stroke-dasharray="4 14"/>';
+    if (L.top==='police'){ p += '<path d="M0 -206 l8 12 -8 12 -8 -12 Z" fill="#f2c14e" stroke="'+INK+'" stroke-width="3"/>';
+      p += '<rect x="'+bx+'" y="-122" width="'+bw+'" height="16" rx="8" fill="#181a20" '+st+'/>'; }
+    if (L.tag) p += '<rect x="18" y="-214" width="40" height="16" rx="4" fill="#e8e4da" stroke="'+INK+'" stroke-width="3"/>';
+  }
+  if (L.backpack){
+    p += '<rect x="'+(bx+14)+'" y="-236" width="18" height="130" rx="9" fill="#33363f" '+st+'/>';
+    p += '<rect x="'+(bx+bw-32)+'" y="-236" width="18" height="130" rx="9" fill="#33363f" '+st+'/>';
+  }
+
+  // armar
+  const armY=-228, armFill = (L.top==='vest')?'#f4f1e8':(L.top==='stripes'?'url(#pStripes)':(L.top==='flannel'?'url(#pFlannel)':topFill));
+  const hand = L.mimehands ? '#f4f1e8' : sk;
+  if (opt.pose==='up'){
+    p += '<g transform="translate('+(bx-2)+',-220) rotate(160)"><rect x="-16" y="0" width="32" height="96" rx="15" fill="'+armFill+'" '+st+'/><circle cx="0" cy="100" r="17" fill="'+hand+'" '+st+'/></g>';
+    p += '<g transform="translate('+(-bx+2)+',-220) rotate(-160)"><rect x="-16" y="0" width="32" height="96" rx="15" fill="'+armFill+'" '+st+'/><circle cx="0" cy="100" r="17" fill="'+hand+'" '+st+'/></g>';
+  } else {
+    p += '<g transform="translate('+(bx-2)+','+armY+') rotate(10)"><rect x="-16" y="0" width="32" height="96" rx="15" fill="'+armFill+'" '+st+'/><circle cx="0" cy="100" r="17" fill="'+hand+'" '+st+'/></g>';
+    p += '<g transform="translate('+(-bx+2)+','+armY+') rotate(-10)"><rect x="-16" y="0" width="32" height="96" rx="15" fill="'+armFill+'" '+st+'/><circle cx="0" cy="100" r="17" fill="'+hand+'" '+st+'/></g>';
+  }
+
+  // huvud
+  p += '<ellipse cx="0" cy="-302" rx="80" ry="74" fill="'+sk+'" '+st+'/>';
+
+  // hår / huvudbonad
+  const hc = L.hairColor;
+  const hst = 'fill="'+hc+'" '+st;
+  switch(L.hair){
+    case 'spiky':  p += '<path d="M-76 -324 Q-72 -352 -58 -356 L-50 -372 L-38 -360 L-26 -382 L-14 -364 L0 -386 L14 -364 L28 -380 L38 -360 L52 -370 L58 -354 Q74 -348 76 -324 Q40 -350 0 -350 Q-40 -350 -76 -324 Z" '+hst+'/>'; break;
+    case 'curly':  { let c=''; const pts=[[-74,-318],[-66,-348],[-46,-368],[-20,-380],[8,-382],[36,-374],[58,-356],[72,-330],[76,-306]];
+                     for (const q of pts) c += '<circle cx="'+q[0]+'" cy="'+q[1]+'" r="22" '+hst+'/>';
+                     p += c; } break;
+    case 'short':  p += '<path d="M-78 -312 Q-74 -368 0 -374 Q74 -368 78 -312 Q70 -336 40 -342 Q0 -348 -40 -342 Q-70 -336 -78 -312 Z" '+hst+'/>'; break;
+    case 'bald':   p += '<path d="M-80 -300 Q-84 -322 -72 -330 L-64 -300 Z" '+hst+'/><path d="M80 -300 Q84 -322 72 -330 L64 -300 Z" '+hst+'/>'
+                      + '<path d="M-30 -370 q6 -8 10 0 M4 -374 q6 -8 10 0" fill="none" stroke="'+hc+'" stroke-width="4"/>'; break;
+    case 'cap':    p += '<path d="M-76 -330 Q-70 -380 0 -382 Q70 -380 76 -330 Q40 -352 0 -352 Q-40 -352 -76 -330 Z" fill="'+L.capColor+'" '+st+'/>'
+                      + '<path d="M40 -344 Q96 -348 104 -330 Q70 -322 44 -328 Z" fill="'+L.capColor+'" '+st+'/>'; break;
+    case 'police': p += '<path d="M-78 -326 Q-70 -376 0 -378 Q70 -376 78 -326 L-78 -326 Z" fill="#26304c" '+st+'/>'
+                      + '<rect x="-80" y="-334" width="160" height="14" rx="7" fill="#181c2c" '+st+'/>'
+                      + '<circle cx="0" cy="-356" r="8" fill="#f2c14e" stroke="'+INK+'" stroke-width="3"/>'; break;
+    case 'beanie': p += '<path d="M-76 -320 Q-70 -378 0 -380 Q70 -378 76 -320 Q0 -344 -76 -320 Z" fill="'+L.capColor+'" '+st+'/>'
+                      + '<rect x="-78" y="-330" width="156" height="18" rx="9" fill="'+L.capColor+'" '+st+'/>'; break;
+    case 'messy':  p += '<path d="M-74 -318 L-80 -348 L-56 -340 L-52 -372 L-30 -352 L-16 -382 L2 -356 L20 -380 L34 -352 L58 -366 L54 -338 L78 -344 L72 -314 Q0 -352 -74 -318 Z" '+hst+'/>'; break;
+    case 'helmet': p += '<path d="M-80 -296 Q-84 -374 0 -380 Q84 -374 80 -296 L64 -296 Q70 -350 0 -356 Q-70 -350 -64 -296 Z" '+hst+'/>'; break;
+    case 'sidepart':p += '<path d="M-78 -316 Q-74 -366 -8 -372 Q66 -370 76 -318 Q30 -344 -20 -340 Q-60 -336 -78 -316 Z" '+hst+'/>'; break;
+    case 'pony':   p += '<path d="M-78 -312 Q-74 -370 0 -376 Q74 -370 78 -312 Q40 -344 0 -346 Q-40 -344 -78 -312 Z" '+hst+'/>'
+                      + '<path d="M62 -334 q44 6 34 66 q-8 40 -26 48 q10 -50 -14 -96 Z" '+hst+'/>'; break;
+  }
+
+  // ögon
+  const eyeY=-314;
+  p += '<ellipse cx="-21" cy="'+eyeY+'" rx="23" ry="27" fill="#fff" '+st.replace(S,'4')+'/>';
+  p += '<ellipse cx="21" cy="'+eyeY+'" rx="23" ry="27" fill="#fff" '+st.replace(S,'4')+'/>';
+  p += '<circle cx="-13" cy="'+(eyeY+4)+'" r="5" fill="'+INK+'"/><circle cx="13" cy="'+(eyeY+4)+'" r="5" fill="'+INK+'"/>';
+  p += '<rect class="lid" x="-46" y="'+(eyeY-30)+'" width="92" height="34" rx="14" fill="'+sk+'" style="animation-delay:'+((opt.x||0)%17)*0.31+'s"/>';
+  if (L.stern) p += '<line x1="-42" y1="'+(eyeY-30)+'" x2="-6" y2="'+(eyeY-22)+'" stroke="'+INK+'" stroke-width="6"/><line x1="42" y1="'+(eyeY-30)+'" x2="6" y2="'+(eyeY-22)+'" stroke="'+INK+'" stroke-width="6"/>';
+
+  // glasögon / solglasögon
+  if (L.glasses){
+    p += '<g class="spec"><circle cx="-21" cy="'+eyeY+'" r="26" fill="none" stroke="#3a3f4a" stroke-width="5"/><circle cx="21" cy="'+eyeY+'" r="26" fill="none" stroke="#3a3f4a" stroke-width="5"/><line x1="-2" y1="'+eyeY+'" x2="2" y2="'+eyeY+'" stroke="#3a3f4a" stroke-width="5"/><line x1="-47" y1="'+eyeY+'" x2="-72" y2="'+(eyeY-6)+'" stroke="#3a3f4a" stroke-width="5"/><line x1="47" y1="'+eyeY+'" x2="72" y2="'+(eyeY-6)+'" stroke="#3a3f4a" stroke-width="5"/></g>';
+  }
+  if (L.glasses || opt.mclovin){
+    p += '<g class="sg"><rect x="-46" y="'+(eyeY-18)+'" width="42" height="34" rx="10" fill="#15171c" '+st.replace(S,'4')+'/><rect x="4" y="'+(eyeY-18)+'" width="42" height="34" rx="10" fill="#15171c" '+st.replace(S,'4')+'/><line x1="-4" y1="'+(eyeY-8)+'" x2="4" y2="'+(eyeY-8)+'" stroke="'+INK+'" stroke-width="5"/><path d="M-38 '+(eyeY-10)+' l12 6" stroke="#5a6a7a" stroke-width="4"/></g>';
+  }
+
+  // mustasch / skägg / mun
+  if (L.beard) p += '<path d="M-46 -272 Q0 -226 46 -272 Q40 -238 0 -232 Q-40 -238 -46 -272 Z" fill="'+hc+'" '+st+'/>';
+  if (L.mustache) p += '<path d="M-30 -268 Q0 -282 30 -268 Q14 -258 0 -260 Q-14 -258 -30 -268 Z" fill="'+(L.hair==='bald'?'#b9bcc2':hc)+'" stroke="'+INK+'" stroke-width="3"/>';
+  const mY = L.beard ? -256 : -252;
+  p += '<path class="m-closed" d="M-20 '+mY+' Q0 '+(mY+ (L.stern?-6:10))+' 20 '+mY+'" fill="none" stroke="'+INK+'" stroke-width="6"/>';
+  p += '<ellipse class="m-open" cx="0" cy="'+(mY+2)+'" rx="16" ry="13" fill="#42222a" stroke="'+INK+'" stroke-width="4"/>';
+
+  const cls = 'char'+(opt.mclovin?' is-mclovin':'');
+  const oy = (opt.y===undefined) ? 810 : opt.y;
+  const tr = 'translate('+(opt.x||0)+','+oy+') scale('+(opt.scale||1)+')';
+  return '<g class="'+cls+'" data-char="'+key+'" transform="'+tr+'">'+p+'</g>';
+}
+
+/* ============================== REKVISITA ============================== */
+function crate(x,y,s){
+  s=s||1;
+  let b='';
+  for(let i=0;i<4;i++) b += '<rect x="'+(-62+i*32)+'" y="-118" width="20" height="46" rx="6" fill="#7fae6b" stroke="'+INK+'" stroke-width="4"/>'
+    + '<rect x="'+(-60+i*32)+'" y="-130" width="16" height="16" rx="4" fill="#4c6b42" stroke="'+INK+'" stroke-width="3"/>';
+  return '<g transform="translate('+x+','+y+') scale('+s+')">'+b
+    + '<rect x="-80" y="-76" width="160" height="70" rx="8" fill="#a5793f" stroke="'+INK+'" stroke-width="5"/>'
+    + '<rect x="-80" y="-76" width="160" height="18" rx="8" fill="#8a6230" stroke="'+INK+'" stroke-width="4"/>'
+    + '<text x="0" y="-30" text-anchor="middle" font-family="Luckiest Guy, Arial Black" font-size="24" fill="#f6efdb">CIDER</text></g>';
+}
+function policeCar(x,y){
+  return '<g transform="translate('+x+','+y+')">'
+   + '<rect x="-250" y="-104" width="500" height="80" rx="26" fill="#e8e8ec" stroke="'+INK+'" stroke-width="6"/>'
+   + '<path d="M-150 -104 Q-130 -178 -50 -180 L90 -180 Q150 -172 170 -104 Z" fill="#e8e8ec" stroke="'+INK+'" stroke-width="6"/>'
+   + '<path d="M-124 -112 Q-110 -164 -52 -166 L-14 -166 L-14 -112 Z" fill="#9cc4d8" stroke="'+INK+'" stroke-width="5"/>'
+   + '<path d="M10 -112 L10 -166 L84 -166 Q132 -160 148 -112 Z" fill="#9cc4d8" stroke="'+INK+'" stroke-width="5"/>'
+   + '<rect x="-250" y="-70" width="500" height="26" fill="#2c4f8c" stroke="'+INK+'" stroke-width="4"/>'
+   + '<text x="-30" y="-49" text-anchor="middle" font-family="Luckiest Guy, Arial Black" font-size="30" fill="#fff">POLIS</text>'
+   + '<g class="lightbar"><rect class="b1" x="-40" y="-198" width="34" height="18" rx="5" fill="#e04444" stroke="'+INK+'" stroke-width="4"/>'
+   + '<rect class="b2" x="4" y="-198" width="34" height="18" rx="5" fill="#4477e0" stroke="'+INK+'" stroke-width="4"/></g>'
+   + '<circle cx="-150" cy="-16" r="42" fill="#2a2d34" stroke="'+INK+'" stroke-width="6"/><circle cx="-150" cy="-16" r="16" fill="#9aa0ac"/>'
+   + '<circle cx="120" cy="-16" r="42" fill="#2a2d34" stroke="'+INK+'" stroke-width="6"/><circle cx="120" cy="-16" r="16" fill="#9aa0ac"/></g>';
+}
+function bottleRow(x,y,n,colors){
+  let b=''; for(let i=0;i<n;i++){ const c=colors[i%colors.length];
+    b+='<rect x="'+(x+i*34)+'" y="'+(y-40)+'" width="20" height="40" rx="5" fill="'+c+'" stroke="'+INK+'" stroke-width="3"/>'
+      +'<rect x="'+(x+i*34+6)+'" y="'+(y-52)+'" width="8" height="14" fill="'+c+'" stroke="'+INK+'" stroke-width="3"/>'; }
+  return b;
+}
+
+/* ============================== BAKGRUNDER ============================== */
+const DEFS = '<defs>'
+ + '<pattern id="pStripes" width="30" height="30" patternUnits="userSpaceOnUse"><rect width="30" height="30" fill="#9a9455"/><rect y="15" width="30" height="15" fill="#6e683c"/></pattern>'
+ + '<pattern id="pFlannel" width="44" height="44" patternUnits="userSpaceOnUse"><rect width="44" height="44" fill="#3a5a8c"/><rect width="44" height="14" fill="#243a5e"/><rect width="14" height="44" fill="#243a5e"/><rect width="14" height="14" fill="#16263e"/></pattern>'
+ + '</defs>';
+
+const BGS = {
+  korridor(){ let b='<rect width="1600" height="900" fill="#8fa5a8"/><rect y="620" width="1600" height="60" fill="#6e8487"/><rect y="680" width="1600" height="220" fill="#b3a284"/>';
+    for(let i=0;i<7;i++){ const x=90+i*210;
+      b+='<rect x="'+x+'" y="180" width="150" height="440" rx="8" fill="#5f7d9e" stroke="'+INK+'" stroke-width="6"/>'
+        +'<rect x="'+(x+30)+'" y="220" width="90" height="10" fill="#33475c"/><rect x="'+(x+30)+'" y="244" width="90" height="10" fill="#33475c"/>'
+        +'<circle cx="'+(x+120)+'" cy="400" r="9" fill="#33475c"/>'; }
+    b+='<rect x="1210" y="240" width="190" height="130" fill="#f6efdb" stroke="'+INK+'" stroke-width="5" transform="rotate(-2 1300 300)"/>'
+      +'<text x="1302" y="292" text-anchor="middle" font-family="Luckiest Guy" font-size="34" fill="#a33b3b" transform="rotate(-2 1300 300)">SKOLBAL?</text>'
+      +'<text x="1302" y="336" text-anchor="middle" font-family="Luckiest Guy" font-size="34" fill="#a33b3b" transform="rotate(-2 1300 300)">NEJ.</text>';
+    return {pre:b}; },
+  systemet_inne(sign){ let b='<rect width="1600" height="900" fill="#e6e1d4"/><rect y="700" width="1600" height="200" fill="#b8b4a8"/>';
+    for(const y of [260,420]){ b+='<rect x="80" y="'+(y-64)+'" width="900" height="80" fill="#cfc9b8" stroke="'+INK+'" stroke-width="5"/>'
+        + bottleRow(110, y-4, 24, ['#4c6b42','#8a5a2b','#a33b3b','#3f7d54']); }
+    b+='<rect x="1100" y="120" width="420" height="150" rx="12" fill="#1d2b22" stroke="'+INK+'" stroke-width="6"/>'
+      +'<text x="1310" y="180" text-anchor="middle" font-family="Luckiest Guy" font-size="38" fill="#f6efdb">NU BETJÄNAS</text>'
+      +'<text id="signNum" x="1310" y="248" text-anchor="middle" font-family="Luckiest Guy" font-size="64" fill="#e04444">'+(sign||12)+'</text>';
+    const post='<rect x="1020" y="640" width="580" height="180" rx="10" fill="#2f6b46" stroke="'+INK+'" stroke-width="6"/>'
+      +'<rect x="1020" y="620" width="580" height="34" rx="10" fill="#25523a" stroke="'+INK+'" stroke-width="5"/>'
+      + crate(1180, 640, 0.82);
+    return {pre:b, post:post}; },
+  systemet_ute(o){ o=o||{}; let b='<rect width="1600" height="900" fill="'+(o.sunset?'#c9a56b':'#9aa7b1')+'"/>'
+      +'<rect x="180" y="120" width="1240" height="560" fill="#c8c2b4" stroke="'+INK+'" stroke-width="6"/>'
+      +'<rect x="180" y="150" width="1240" height="110" fill="#1d3b2a" stroke="'+INK+'" stroke-width="6"/>'
+      +'<text x="800" y="228" text-anchor="middle" font-family="Luckiest Guy" font-size="64" letter-spacing="6" fill="#f6efdb">SYSTEMBOLAGET</text>'
+      +'<rect x="620" y="320" width="360" height="360" fill="#7f95a5" stroke="'+INK+'" stroke-width="6"/>'
+      +'<line x1="800" y1="320" x2="800" y2="680" stroke="'+INK+'" stroke-width="6"/>'
+      +'<rect x="260" y="330" width="240" height="240" fill="#7f95a5" stroke="'+INK+'" stroke-width="6"/>'
+      +'<rect x="1100" y="330" width="240" height="240" fill="#7f95a5" stroke="'+INK+'" stroke-width="6"/>'
+      +'<rect y="680" width="1600" height="220" fill="#6f6f75"/>'
+      +'<ellipse cx="1200" cy="820" rx="180" ry="22" fill="#8b95a0" opacity=".55"/>';
+    if(o.tumble) b+='<g class="tumble"><g transform="translate(0,760)"><circle r="34" fill="none" stroke="#d8d2c0" stroke-width="6"/><path d="M-24 -18 L24 18 M-24 18 L24 -18 M0 -32 L0 32" stroke="#d8d2c0" stroke-width="5"/></g></g>';
+    return {pre:b, rain:!o.sunset}; },
+  kallare(){ let b='<rect width="1600" height="900" fill="#5d5348"/><rect y="700" width="1600" height="200" fill="#8a7a63"/>'
+      +'<rect x="1240" y="120" width="220" height="120" fill="#2c3550" stroke="'+INK+'" stroke-width="6"/><line x1="1350" y1="120" x2="1350" y2="240" stroke="'+INK+'" stroke-width="5"/>'
+      +'<rect x="140" y="180" width="520" height="360" rx="10" fill="#f4f1e8" stroke="'+INK+'" stroke-width="8"/>'
+      +'<text x="400" y="380" text-anchor="middle" font-family="Luckiest Guy" font-size="96" fill="#c0392b">DRICKA???</text>'
+      +'<path d="M180 420 Q400 450 620 420 M200 456 Q400 484 600 456 M230 492 Q400 516 570 492" fill="none" stroke="#c0392b" stroke-width="8"/>'
+      +'<rect x="1050" y="560" width="420" height="150" rx="24" fill="#7a4a3a" stroke="'+INK+'" stroke-width="6"/>'
+      +'<rect x="1030" y="520" width="120" height="120" rx="20" fill="#8a5a48" stroke="'+INK+'" stroke-width="6"/>'
+      +'<rect x="1370" y="520" width="120" height="120" rx="20" fill="#8a5a48" stroke="'+INK+'" stroke-width="6"/>';
+    return {pre:b}; },
+  husvagn(){ let b='<rect width="1600" height="900" fill="#d8c9a8"/><rect y="700" width="1600" height="200" fill="#9a8a68"/>'
+      +'<path d="M0 140 Q800 60 1600 140 L1600 0 L0 0 Z" fill="#b8a888"/>'
+      +'<rect x="160" y="220" width="300" height="200" rx="30" fill="#8fb0c0" stroke="'+INK+'" stroke-width="6"/>';
+    const lava=[[620,520,'#e0663c','#f2a24e'],[400,560,'#8a5aa0','#c48ad0'],[1480,540,'#3f9d74','#8ad0a8']];
+    for(const l of lava){ b+='<rect x="'+(l[0]-34)+'" y="'+(l[1]-140)+'" width="68" height="140" rx="30" fill="'+l[2]+'" stroke="'+INK+'" stroke-width="5" opacity=".9"/>'
+      +'<circle cx="'+l[0]+'" cy="'+(l[1]-100)+'" r="16" fill="'+l[3]+'"/><circle cx="'+(l[0]-8)+'" cy="'+(l[1]-46)+'" r="11" fill="'+l[3]+'"/>'
+      +'<rect x="'+(l[0]-40)+'" y="'+l[1]+'" width="80" height="18" rx="8" fill="#4a4438" stroke="'+INK+'" stroke-width="4"/>'; }
+    for(let i=0;i<10;i++) b+='<circle cx="'+(80+i*160)+'" cy="'+(150+(i%2)*26)+'" r="10" fill="'+['#e04444','#f2c14e','#4477e0','#3f9d74'][i%4]+'" stroke="'+INK+'" stroke-width="3"/>';
+    b+='<rect x="1150" y="180" width="330" height="530" fill="#a33b5b" stroke="'+INK+'" stroke-width="6"/>';
+    for(let i=0;i<5;i++) b+='<line x1="'+(1180+i*66)+'" y1="180" x2="'+(1180+i*66)+'" y2="710" stroke="#7c2f46" stroke-width="18"/>';
+    b+='<text x="1315" y="160" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="26" fill="#4a4438">☁ skrivarljud, ca 1997 ☁</text>';
+    return {pre:b}; },
+  nyheter(){ let b='<rect width="1600" height="900" fill="#20365c"/>'
+      +'<circle cx="1250" cy="330" r="190" fill="#2c4f8c" stroke="#4a6fa5" stroke-width="8"/>'
+      +'<path d="M1100 330 Q1250 240 1400 330 M1100 330 Q1250 420 1400 330 M1250 140 L1250 520" stroke="#4a6fa5" stroke-width="6" fill="none"/>'
+      +'<text x="300" y="220" font-family="Luckiest Guy" font-size="70" fill="#f6efdb">NYHETER 5</text>'
+      +'<rect y="820" width="1600" height="80" fill="#0e1626"/>'
+      +'<rect y="740" width="1600" height="80" fill="#c0392b"/>'
+      +'<text x="40" y="795" font-family="Luckiest Guy" font-size="44" fill="#fff">EXTRA: LOKAL LEGEND "McLOVIN" – KOMMUNEN I KRISMÖTE</text>';
+    const post='<rect x="440" y="600" width="720" height="160" rx="14" fill="#31538c" stroke="'+INK+'" stroke-width="6"/>'
+      +'<text x="800" y="700" text-anchor="middle" font-family="Luckiest Guy" font-size="52" fill="#f6efdb">NYHETER 5</text>';
+    return {pre:b, post:post}; },
+  gata(){ let b='<rect width="1600" height="900" fill="#5a6b85"/><circle cx="1380" cy="150" r="60" fill="#e8dfc0" opacity=".8"/>';
+    for(let i=0;i<4;i++){ const x=60+i*420; b+='<rect x="'+x+'" y="300" width="300" height="340" fill="'+['#7a5a52','#5a6a5a','#6a5a72','#5a5a6a'][i]+'" stroke="'+INK+'" stroke-width="5"/>'
+      +'<path d="M'+(x-20)+' 300 L'+(x+150)+' 210 L'+(x+320)+' 300 Z" fill="#3a3f4a" stroke="'+INK+'" stroke-width="5"/>'
+      +'<rect x="'+(x+60)+'" y="380" width="70" height="70" fill="#f2d98c" stroke="'+INK+'" stroke-width="4"/>'; }
+    b+='<rect y="640" width="1600" height="260" fill="#4c4f58"/><path d="M0 770 L1600 770" stroke="#d8d2c0" stroke-width="8" stroke-dasharray="60 50"/>';
+    return {pre:b+policeCar(1180, 828), rain:false}; },
+  fest(){ let b='<rect width="1600" height="900" fill="#3a2f4a"/><rect y="700" width="1600" height="200" fill="#5c4a3a"/>'
+      +'<g class="discocone"><path d="M800 90 L560 730 L1040 730 Z" fill="#f2d98c" opacity=".18"/></g>'
+      +'<circle cx="800" cy="90" r="46" fill="#c8ccd8" stroke="'+INK+'" stroke-width="5"/>'
+      +'<path d="M770 66 L830 114 M770 114 L830 66 M800 44 L800 136 M754 90 L846 90" stroke="#8a90a0" stroke-width="4"/>';
+    for(let i=0;i<12;i++) b+='<circle cx="'+(70+i*135)+'" cy="'+(200+(i%2)*30)+'" r="9" fill="'+['#e04444','#f2c14e','#4477e0','#3f9d74'][i%4]+'" stroke="'+INK+'" stroke-width="3"/>';
+    b+='<rect x="120" y="240" width="240" height="200" rx="14" fill="#1c2438" stroke="'+INK+'" stroke-width="6"/><circle cx="200" cy="300" r="16" fill="#e8dfc0" opacity=".7"/>';
+    for(const q of [[280,860,.62,'#241f30'],[420,850,.58,'#2a2438'],[1340,858,.6,'#241f30'],[1470,850,.55,'#2a2438']])
+      b+='<g opacity=".85" transform="translate('+q[0]+','+q[1]+') scale('+q[2]+')"><ellipse cx="0" cy="-300" rx="80" ry="74" fill="'+q[3]+'"/><rect x="-75" y="-236" width="150" height="140" rx="34" fill="'+q[3]+'"/><rect x="-50" y="-118" width="44" height="110" rx="16" fill="'+q[3]+'"/><rect x="6" y="-118" width="44" height="110" rx="16" fill="'+q[3]+'"/></g>';
+    b+='<rect x="620" y="700" width="400" height="130" rx="10" fill="#6e4a2e" stroke="'+INK+'" stroke-width="6"/>'+crate(820, 706, 0.9);
+    return {pre:b}; },
+  trapp(){ let b='<rect width="1600" height="900" fill="#1c2438"/>';
+    for(let i=0;i<40;i++) b+='<circle cx="'+((i*397)%1600)+'" cy="'+((i*173)%420)+'" r="'+(2+(i%3))+'" fill="#e8dfc0" opacity=".8"/>';
+    b+='<circle cx="1360" cy="140" r="70" fill="#e8dfc0"/><circle cx="1332" cy="120" r="60" fill="#1c2438"/>'
+      +'<rect x="0" y="240" width="760" height="660" fill="#4a4038" stroke="'+INK+'" stroke-width="6"/>'
+      +'<rect x="120" y="330" width="220" height="380" fill="#2a2016" stroke="'+INK+'" stroke-width="6"/>'
+      +'<rect x="150" y="360" width="160" height="140" fill="#f2c96b" opacity=".9"/>'
+      +'<text x="230" y="440" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="24" fill="#6e4a2e">♪ Ted G. ♪</text>'
+      +'<rect x="0" y="760" width="900" height="46" fill="#6a5a48" stroke="'+INK+'" stroke-width="5"/>'
+      +'<rect x="0" y="806" width="1040" height="46" fill="#5c4e3e" stroke="'+INK+'" stroke-width="5"/>'
+      +'<rect x="0" y="852" width="1600" height="48" fill="#50443a"/>';
+    return {pre:b}; },
+  klassrum(){ let b='<rect width="1600" height="900" fill="#cfc9b8"/><rect y="700" width="1600" height="200" fill="#a89468"/>'
+      +'<rect x="160" y="140" width="900" height="380" rx="10" fill="#2f5b46" stroke="'+INK+'" stroke-width="8"/>'
+      +'<text x="230" y="240" font-family="Baloo 2" font-weight="700" font-size="52" fill="#e8e4d0" font-style="italic">Måndag: UPPROP</text>'
+      +'<path d="M230 300 L700 300 M230 360 L560 360" stroke="#e8e4d0" stroke-width="5" opacity=".5"/>'
+      +'<rect x="1150" y="200" width="300" height="320" fill="#7f95a5" stroke="'+INK+'" stroke-width="6"/>'
+      +'<rect x="240" y="640" width="300" height="26" rx="8" fill="#8a6230" stroke="'+INK+'" stroke-width="5"/>'
+      +'<rect x="1020" y="640" width="300" height="26" rx="8" fill="#8a6230" stroke="'+INK+'" stroke-width="5"/>';
+    return {pre:b}; },
+};
+
+/* ============================== MANUS ============================== */
+const SCENES = [
+ {kind:'card', card:'title'},
+ {bg:'korridor', slate:'SKOLKORRIDOREN – FREDAG EFTERMIDDAG',
+  cast:[{c:'kalle',x:280},{c:'stoffe',x:520},{c:'bertil',x:760},{c:'johan',x:1150}],
+  lines:[
+   {dir:'Kalle, Stoffe och Bertil står vid sina skåp. Tänk-Johan – skolans coolaste kille (han har moped OCH keps) – kommer fram.'},
+   {who:'johan', text:'Fest hos mig imorgon. Farsan är på Rhodos. Ni får komma... om ni fixar dricka.'},
+   {who:'stoffe', text:'Klart vi fixar. Vi fixar SÅ mycket dricka. Vi fixar mer dricka än du kan dricka, Johan. Du kommer DRUNKNA.'},
+   {who:'johan', text:'...Okej. Chill.'},
+   {dir:'Tänk-Johan går. Tystnad.'},
+   {who:'kalle', text:'Vi är arton. Gränsen på Systemet är tjugo. Hur exakt ska vi—'},
+   {who:'stoffe', text:'Kalle. Kalle, Kalle, Kalle. Jag har en plan.'},
+   {who:'bertil', text:'Det var det du sa innan brandkåren kom till din konfirmation.'},
+   {who:'stoffe', text:'DET DÄR VAR EN KEMISK REAKTION SOM INGEN KUNDE FÖRUTSE.'}]},
+ {bg:'systemet_inne', slate:'SYSTEMBOLAGET – FÖRSÖK NR 1',
+  cast:[{c:'kalle',x:300},{c:'stoffe',x:540},{c:'bertil',x:780},{c:'rune',x:1300,y:770,scale:0.95}],
+  lines:[
+   {dir:'Sterilt. Tyst. Nummerlappssystemet plingar dovt, som en domedagsklocka. Stoffe har lånat sin pappas läderväst för att "se 35 ut".'},
+   {who:'stoffe', text:'Lugn. Följ mig. Gå som vuxna. Prata om räntor.'},
+   {who:'stoffe', text:'JA DU, RÄNTAN. DEN ÄR JU HELT GALEN NUFÖRTIDEN.'},
+   {who:'bertil', text:'Ja. Jag äger ett hus. Det är dyrt. Jag har ont i ryggen.'},
+   {who:'kalle', text:'JAG BETALAR SKATT OCH TYCKER OM DET!'},
+   {dir:'De ställer en back cider på bandet. Rune, kassören, tittar upp. Långsamt. Som en ödla.'},
+   {who:'rune', text:'Legitimation, tack.'},
+   {who:'stoffe', text:'Legitimation? Hörru. Jag har barn. Jag har ett Volvo-lån. Jag var på Ted Gärdestad-konsert sjuttionio.'},
+   {who:'rune', text:'Konserten sjuttionio var i juni. Då är du sextiotre år gammal.'},
+   {who:'stoffe', text:'...Ja?'},
+   {who:'rune', text:'Du har mjölktänder kvar. Jag ser dem härifrån.'},
+   {dir:'Killarna backar långsamt ut ur butiken. Rune följer dem med blicken utan att vrida på huvudet.'}]},
+ {bg:'systemet_ute', slate:'UTANFÖR SYSTEMBOLAGET',
+  cast:[{c:'kalle',x:300},{c:'stoffe',x:540},{c:'bertil',x:780},{c:'luffare',x:1200}],
+  lines:[
+   {who:'kalle', text:'Okej! Vi försökte. Vi ringer Johan och säger att vi tar med Trocadero och chips, det blir också trevligt—'},
+   {who:'stoffe', text:'TROCADERO?! Vill du att vi ska bli MOBBADE i tre generationer?! Nej. Plan B: vi ber en vuxen köpa ut.'},
+   {dir:'De går fram till en luffarliknande man utanför butiken.'},
+   {who:'stoffe', text:'Tjena. Om vi ger dig tvåhundra spänn, köper du en back cider åt oss då?'},
+   {who:'luffare', text:'Grabbar. Alkohol är inget att leka med. Det förstörde mitt liv, min familj... min karriär som mimare.'},
+   {who:'kalle', text:'Åh. Förlåt, vi—'},
+   {dir:'Mannen springer iväg med pengarna. I full sprint. Utan ett ljud – han är trots allt mimare.'},
+   {who:'stoffe', text:'...HAN TOG PENGARNA OCH BARA STACK!'},
+   {who:'bertil', text:'Han var väldigt snabb för att vara mimare.'},
+   {who:'kalle', text:'Jag skriver upp det här i listan över Stoffes planer. Vi är på nummer hundrasjutton.'}]},
+ {bg:'kallare', slate:'STOFFES KÄLLARE – KVÄLL',
+  cast:[{c:'kalle',x:760},{c:'stoffe',x:980},{c:'bertil',x:1240}],
+  lines:[
+   {dir:'Stoffe har en whiteboard. På den står bara "DRICKA???" med tre understrykningar.'},
+   {who:'stoffe', text:'Okej. Sista utvägen. Min kusins kompis Roger. Han fixar... falska leg.'},
+   {who:'kalle', text:'NEJ. Nej nej nej. Det är OLAGLIGT, Stoffe. Det är brottsligt. Det är— jag måste kissa av stress.'},
+   {who:'stoffe', text:'En av oss gör det. En av oss blir... en ny människa. Bertil.'},
+   {who:'bertil', text:'Va? Varför JAG?'},
+   {who:'stoffe', text:'För att du är den enda som ser gammal ut. Du ser ut som att du klagar på grannens häck. Du har ÅSIKTER om vinterdäck.'},
+   {who:'bertil', text:'...Jag har alltid vetat att den här dagen skulle komma.'}]},
+ {bg:'husvagn', slate:'ROGERS HUSVAGN – SENARE',
+  cast:[{c:'kalle',x:280},{c:'stoffe',x:520},{c:'bertil',x:760},{c:'roger',x:1000}],
+  lines:[
+   {dir:'En husvagn full av lavalampor. Roger, 25, i morgonrock. Bakom draperiet blinkar det och låter som en skrivare från 1997.'},
+   {who:'roger', text:'Okej! Namn på kortet?'},
+   {who:'bertil', text:'McLovin.'},
+   {who:'roger', text:'...McLovin vadå? Vad heter han i förnamn?'},
+   {who:'bertil', text:'Bara... McLovin. Ett namn. Som en legend.'},
+   {who:'stoffe', text:'VA?! NEJ! Ett namn?! ETT?! Vem har ETT namn?!'},
+   {who:'bertil', text:'Beyoncé. Zlatan. Plura.'},
+   {who:'stoffe', text:'DU ÄR INTE PLURA, BERTIL!'},
+   {dir:'Roger räcker fram kortet.', fx:'idcard'},
+   {who:'kalle', text:'Hawaii. HAWAII?! Du har aldrig lämnat kommunen! Du fick näsblod på badhuset!', fx:'idcard'},
+   {who:'bertil', text:'Bertil fick näsblod på badhuset.'},
+   {who:'mclovin', text:'McLovin... äger badhuset.', fx:'mclovin:on'},
+   {who:'stoffe', text:'Vi kommer dö.'}]},
+ {bg:'systemet_ute', bgOpt:{sunset:true, tumble:true}, slate:'LÖRDAG. HÖGDRAMATIK.',
+  cast:[{c:'bertil',x:800,mclovin:true},{c:'kalle',x:200,scale:0.8},{c:'stoffe',x:330,scale:0.8}],
+  lines:[
+   {dir:'Western-musik. En tumbleweed av gamla kvitton rullar över parkeringen. McLovin går mot entrén i slow motion. Västen är uppknäppt. En knapp. Han har aldrig varit så farlig.'},
+   {dir:'Kalle och Stoffe gömmer sig bakom en kundvagn tvärs över gatan. Med kikare.'},
+   {who:'kalle', text:'Han går in. Herregud, han går faktiskt in.'}]},
+ {bg:'systemet_inne', bgOpt:12, slate:'INNE PÅ SYSTEMET – SANNINGENS MINUT',
+  cast:[{c:'bertil',x:700,mclovin:true},{c:'rune',x:1300,y:770,scale:0.95}],
+  lines:[
+   {dir:'McLovin tar en nummerlapp. Skylten visar: NU BETJÄNAS 12. Hans lapp: 47.'},
+   {dir:'Han väntar. Läser en broschyr om lagrad glögg. En pensionär berättar om sitt höftbyte. Skylten plingar: 13. Solglasögonen immar igen. Inifrån.', fx:'sign:13'},
+   {dir:'PLING. 47. Han reser sig. Ställer backen på bandet.', fx:'sign:47'},
+   {who:'rune', text:'Legitimation, tack.'},
+   {dir:'Rune tar kortet. Tittar på kortet. Tittar på McLovin. Tittar på kortet igen. Håller upp det mot ljuset. Han LUKTAR på det.', fx:'idcard'},
+   {who:'rune', text:'...McLovin.'},
+   {who:'mclovin', text:'Japp. ...Japp.'},
+   {who:'rune', text:'Bara ett namn?'},
+   {who:'mclovin', text:'Det räckte för Plura.'},
+   {dir:'Rune stirrar. Tio sekunder. Tjugo. Utanför har Kalle börjat gräva en flyktväg med händerna.'},
+   {who:'rune', text:'Min son hade en hamster som hette McLovin. Den var också organdonator. Ska du ha kvitto?'},
+   {who:'mclovin', text:'Ja. Inramat, om det går.'}]},
+ {bg:'systemet_ute', bgOpt:{sunset:true}, slate:'TRIUMFEN',
+  cast:[{c:'bertil',x:800,mclovin:true,pose:'up'},{c:'kalle',x:380},{c:'stoffe',x:1220}],
+  props:[['crate',800,436,0.9]],
+  lines:[
+   {dir:'Dörrarna glider upp. McLovin kliver ut med backen över huvudet som en VM-pokal. Änglakör. Duvor lyfter i formation.'},
+   {who:'stoffe', text:'Det är det vackraste jag sett.'},
+   {who:'kalle', text:'Jag har så mycket adrenalin att jag kan smaka färger!'}]},
+ {bg:'nyheter', slate:'NYHETSSTUDION',
+  cast:[{c:'ankare',x:800,y:788,scale:1.05}],
+  lines:[
+   {who:'ankare', text:'Vi bryter för en extrainsatt nyhet: en man känd endast som "McLovin" ska ha genomfört ortens första lyckade cider-köp i åldersgruppen "ser ut som tolv".'},
+   {who:'ankare', text:'Vittnen beskriver honom som lugn, mystisk och möjligen från Hawaii. Kommunen har kallat till krismöte. Ingen vet varför, men det känns viktigt.'}]},
+ {bg:'gata', slate:'PÅ VÄG TILL FESTEN',
+  cast:[{c:'kalle',x:220},{c:'stoffe',x:440},{c:'bertil',x:660,mclovin:true},{c:'larsson',x:900,scale:0.92},{c:'berg',x:1050,scale:0.88}],
+  props:[['crate',550,828,0.7]],
+  lines:[
+   {dir:'Polisbilen glider upp bredvid killarna. Backen står MITT emellan dem. Ingen andas.'},
+   {who:'larsson', text:'Hörrni. Ni där.'},
+   {who:'kalle', text:'DET VAR STOFFES IDÉ! JAG HAR FÄRDKOST SOM MUTA!'},
+   {who:'larsson', text:'...Är det DU som är McLovin?'},
+   {who:'mclovin', text:'Det beror på vem som frågar.'},
+   {who:'berg', text:'Jag SA ju att det var han! Kan du säga det? Kan du säga "McLovin"? Såhär med rösten?'},
+   {who:'mclovin', text:'...McLovin.'},
+   {who:'berg', text:'HAN SA DET! HAN SA DET TILL MIG!'},
+   {who:'larsson', text:'Vill du åka polisbil? Du får trycka på tutan. Berg får aldrig trycka på tutan.'},
+   {who:'berg', text:'Jag fick trycka på tutan i påskas.'},
+   {who:'larsson', text:'Du fick INTE trycka på tutan i påskas, Berg. Du TOG tutan.'},
+   {dir:'McLovin kliver in i polisbilen. Den kör iväg med sirener, tuta och "VI SKA TILL FESTEN!" ur högtalaren.'}]},
+ {bg:'fest', slate:'TÄNK-JOHANS HUS – KVÄLL',
+  cast:[{c:'stoffe',x:280},{c:'kalle',x:500},{c:'johan',x:720},{c:'bertil',x:960,mclovin:true},{c:'larsson',x:1180,scale:0.9},{c:'berg',x:1340,scale:0.86}],
+  lines:[
+   {dir:'Festen. McLovin bärs in på Larssons och Bergs axlar. Hela festen jublar. Stoffe bär backen som ett nyfött barn.'},
+   {who:'stoffe', text:'Varsågoda, era dödliga. Ni kan tacka McLovin.'},
+   {dir:'Tänk-Johan tar en flaska. Tittar på etiketten. Tittar igen.'},
+   {who:'johan', text:'...Den här är alkoholfri.'},
+   {dir:'Skivan rivs av. Total tystnad.'},
+   {who:'stoffe', text:'Va?'},
+   {who:'johan', text:'"Cider, alkoholfri. Familjefavoriten sedan 1962." Det står en TECKNAD IGELKOTT på etiketten, killar.'},
+   {dir:'Alla vänder sig långsamt mot McLovin. Han tar av sig solglasögonen. Han är Bertil igen.', fx:'mclovin:off'},
+   {who:'bertil', text:'Jag stod i fel hylla! Rune stirrade på mig! DU VET INTE HUR DET ÄR ATT BLI STIRRAD PÅ AV RUNE! JAG KUNDE INTE ANDAS!'},
+   {who:'kalle', text:'Så du menar att jag har fått tre panikattacker... för IGELKOTTSCIDER?!'},
+   {who:'stoffe', text:'Rune blippade den utan att blinka. Han visste. Han har alltid vetat. ...Det var därför han log.'},
+   {who:'berg', text:'Den är faktiskt jättegod.'},
+   {who:'larsson', text:'Mm. Äpplig. Tur för er att den var alkoholfri förresten, annars hade vi ju behövt beslagta den.'},
+   {who:'berg', text:'Hade VI behövt, eller hade DU behövt? För jag får ju aldrig göra nånting.'}]},
+ {bg:'trapp', slate:'TRAPPEN – SENARE SAMMA KVÄLL',
+  cast:[{c:'kalle',x:300,y:806},{c:'stoffe',x:560,y:852},{c:'bertil',x:830,y:898}],
+  lines:[
+   {dir:'Killarna sitter på trappen med varsin igelkottscider. Inifrån hörs festen – som blivit väldigt lyckad ändå. Någon har satt på Ted Gärdestad.'},
+   {who:'kalle', text:'Vet ni... jag har lärt mig någonting idag. Vi ljög, vi bröt mot lagen, vi gav tvåhundra spänn till en falsk mimare... och för vad?'},
+   {who:'kalle', text:'Festen blev ju bra ändå. Kanske är det så... att man aldrig behöver vara någon annan för att duga.'},
+   {who:'bertil', text:'Tala för dig själv. McLovin har blivit bjuden på tre studentmottagningar och en dopfest.', fx:'mclovin:on'},
+   {who:'stoffe', text:'Ett DOP? Vem har bjudit dig till ett dop?!'},
+   {who:'mclovin', text:'Rune. Hans barnbarn ska heta McLovin.'}]},
+ {bg:'klassrum', slate:'KLASSRUMMET – MÅNDAG MORGON',
+  cast:[{c:'larare',x:320},{c:'anna',x:900,scale:0.92},{c:'bertil',x:1180}],
+  lines:[
+   {dir:'Upprop.'},
+   {who:'larare', text:'Anna?'},
+   {who:'anna', text:'Ja.'},
+   {who:'larare', text:'Bertil?'},
+   {dir:'Tystnad. Läraren suckar djupt och lutar sig mot katedern.'},
+   {who:'larare', text:'...McLovin?'},
+   {who:'mclovin', text:'Ja.', fx:'mclovin:on'},
+   {dir:'SVART. Eftertexter. Kazoo-versionen av "Helan går" igen. Nu i moll.'}]},
+ {kind:'card', card:'end'},
+];
+
+/* ============================== LJUD ============================== */
+let AC = null;
+function audio(){ if (!AC && (window.AudioContext||window.webkitAudioContext)) AC = new (window.AudioContext||window.webkitAudioContext)();
+  if (AC && AC.state==='suspended') AC.resume(); return AC; }
+
+function blip(freq, when, dur, wave, vol){
+  const ac=audio(); if(!ac) return;
+  const o=ac.createOscillator(), g=ac.createGain(), f=ac.createBiquadFilter();
+  o.type=wave; o.frequency.value=freq*(0.94+Math.abs(Math.sin(when*13))*0.12);
+  f.type='lowpass'; f.frequency.value=1800;
+  g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(vol||0.16, when+0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, when+dur);
+  o.connect(f); f.connect(g); g.connect(ac.destination); o.start(when); o.stop(when+dur+0.02);
+}
+function mumble(ch, text){
+  const ac=audio(); if(!ac) return 900;
+  const syll=Math.min(26, Math.max(3, Math.round(text.length/3.4)));
+  let t=ac.currentTime+0.05;
+  for(let i=0;i<syll;i++){ const d=0.055+((i*7)%5)*0.012;
+    blip(ch.freq*(1+(((i*5)%7)-3)*0.045), t, d+0.05, ch.wave, 0.14); t+=d+0.045; }
+  return (t-ac.currentTime)*1000+320;
+}
+function kazoo(minor){
+  const ac=audio(); if(!ac) return 3800;
+  const semi=n=>220*Math.pow(2,(n-9)/12); // a3-referens
+  const maj=[12,16,19,24,21,19,16,19,24], min=[12,15,19,24,20,19,15,19,24];
+  const seq=(minor?min:maj), durs=[.24,.24,.24,.4,.24,.24,.24,.3,.72];
+  let t=ac.currentTime+0.08;
+  const lfo=ac.createOscillator(), lg=ac.createGain(); lfo.frequency.value=6.5; lg.gain.value=6; lfo.connect(lg); lfo.start();
+  for(let i=0;i<seq.length;i++){
+    const o=ac.createOscillator(), g=ac.createGain(), f=ac.createBiquadFilter();
+    o.type='sawtooth'; o.frequency.value=semi(seq[i]);
+    lg.connect(o.frequency); f.type='lowpass'; f.frequency.value=2100;
+    g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.12,t+0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+durs[i]*(minor?1.4:1));
+    o.connect(f); f.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+durs[i]*(minor?1.4:1)+0.05);
+    t+=durs[i]*(minor?1.35:0.96);
+  }
+  setTimeout(()=>{try{lfo.stop()}catch(e){}}, (t-ac.currentTime)*1000+300);
+  return (t-ac.currentTime)*1000+400;
+}
+
+/* --- talsyntes --- */
+let voices=[], svVoice=null;
+function loadVoices(){ if(!('speechSynthesis' in window)) return;
+  voices=speechSynthesis.getVoices();
+  svVoice=voices.find(v=>/^sv/i.test(v.lang))||voices.find(v=>/swedish/i.test(v.name))||null; }
+if ('speechSynthesis' in window){ loadVoices(); speechSynthesis.onvoiceschanged=loadVoices; }
+else { document.getElementById('voiceMode').value='mumsel';
+  document.getElementById('voiceMode').querySelector('option[value=tal]').disabled=true; }
+
+function speak(ch, text, done){
+  const u=new SpeechSynthesisUtterance(text.replace(/[—–]/g,', '));
+  u.lang='sv-SE'; if(svVoice) u.voice=svVoice;
+  u.pitch=ch.pitch; u.rate=ch.rate; u.volume=1;
+  let finished=false, started=false;
+  const fin=()=>{ if(!finished){finished=true; done();} };
+  u.onstart=()=>{started=true};
+  u.onend=fin; u.onerror=fin;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+  setTimeout(()=>{ if(!started && !finished){ speechSynthesis.cancel(); fin(); } }, 1800);
+  setTimeout(fin, 1600 + text.length*130); // vakthund
+  return ()=>{ finished=true; speechSynthesis.cancel(); };
+}
+
+/* ============================== SPELARE ============================== */
+const $=id=>document.getElementById(id);
+const world=$('world'), stage=$('stage');
+const totalLines = SCENES.reduce((a,s)=>a+(s.lines?s.lines.length:1),0);
+let sceneIx=0, lineIx=-2, playing=false, cancelCur=null, timer=null, hinted=false;
+
+function show(id,on){ $(id).classList.toggle('hidden',!on); }
+function clearCur(){ if(cancelCur){cancelCur(); cancelCur=null;} if(timer){clearTimeout(timer); timer=null;} }
+
+function renderCard(type){
+  const c=$('cardface');
+  if(type==='title'){
+    c.innerHTML='<span class="kicker">TEST-SERIE · SÄSONG 1 · AVSNITT 1</span><h1>McLOVIN</h1><p>Tre killar. En fest. En back cider. Ett namn som ändrar allt.<br>Vinjett: "Helan går", falsksjungen på kazoo.</p>';
+  } else {
+    c.innerHTML='<span class="kicker">SLUT</span><h1>McLOVIN<br>KOMMER TILLBAKA</h1><p>i "S01E02 – Dopet". Ingen inblandad har åldrats ett dugg.<br>Kazoo-vinjetten går nu i moll.</p>';
+  }
+  world.innerHTML=DEFS+'<rect width="1600" height="900" fill="#0a0b0f"/>';
+  show('cardface',true); show('rain',false); show('subs',false); show('narr',false); show('idcard',false); show('slate',false);
+}
+
+function buildScene(sc){
+  const opt = sc.bg==='systemet_inne' ? (typeof sc.bgOpt==='number'?sc.bgOpt:12) : sc.bgOpt;
+  const bg = BGS[sc.bg](opt);
+  let svg = DEFS + bg.pre;
+  for (const m of (sc.cast||[])){
+    const o={x:m.x, y:m.y||810, scale:m.scale||1, mclovin:m.mclovin, pose:m.pose};
+    svg += charSVG(m.c, o);
+  }
+  for (const pr of (sc.props||[])) if(pr[0]==='crate') svg += crate(pr[1],pr[2],pr[3]);
+  if (bg.post) svg += bg.post;
+  world.innerHTML = svg;
+  show('rain', !!bg.rain); show('cardface',false);
+}
+
+function setActive(key){
+  world.querySelectorAll('.char').forEach(g=>g.classList.remove('talking'));
+  if(!key) return;
+  const ch=CHARS[key], sk=ch.stageKey||key;
+  const g=world.querySelector('.char[data-char="'+sk+'"]'); if(g) g.classList.add('talking');
+}
+function applyFx(fx){
+  if(!fx) return;
+  if(fx==='idcard'){ show('idcard',true); if(!$('idfoto').innerHTML) $('idfoto').innerHTML='<g transform="translate(50,215) scale(0.5)">'+charSVG('bertil',{mclovin:true, x:0, y:0})+'</g>'; }
+  if(fx.indexOf('sign:')===0){ const t=world.querySelector('#signNum'); if(t) t.textContent=fx.slice(5); }
+  if(fx==='mclovin:on'||fx==='mclovin:off'){ const g=world.querySelector('.char[data-char="bertil"]'); if(g) g.classList.toggle('is-mclovin', fx==='mclovin:on'); }
+}
+
+function meta(){
+  const sc=SCENES[sceneIx];
+  $('metaTop').textContent='Scen '+(sceneIx+1)+'/'+SCENES.length;
+  let done=0; for(let i=0;i<sceneIx;i++) done+=SCENES[i].lines?SCENES[i].lines.length:1;
+  done += Math.max(0, lineIx+1);
+  $('bar').style.width=(done/totalLines*100)+'%';
+  $('metaSub').textContent = sc.lines ? ('Replik '+Math.max(0,lineIx+1)+'/'+sc.lines.length) : (sc.card==='title'?'Vinjett':'Eftertext');
+}
+
+function schedule(ms){ if(playing){ timer=setTimeout(step, ms); } }
+
+function playLine(){
+  const sc=SCENES[sceneIx], ln=sc.lines[lineIx];
+  show('slate',false);
+  show('idcard', ln.fx==='idcard');
+  applyFx(ln.fx);
+  const mode=$('voiceMode').value;
+  if(ln.dir){
+    setActive(null); show('subs',false);
+    $('narr').textContent=''; $('narr').textContent=ln.dir; show('narr',true);
+    schedule(Math.max(1900, ln.dir.length*52+700));
+  } else {
+    show('narr',false);
+    const ch=CHARS[ln.who];
+    $('who').textContent=ch.name; $('who').style.background=ch.color;
+    $('txt').textContent=ln.text; show('subs',true);
+    setActive(ln.who);
+    if(mode==='tal' && 'speechSynthesis' in window){
+      cancelCur=speak(ch, ln.text, ()=>{ cancelCur=null; setActive(null); schedule(360); });
+    } else if(mode==='mumsel'){
+      const ms=mumble(ch, ln.text);
+      timer=setTimeout(()=>{ setActive(null); if(playing) step(); }, ms);
+    } else {
+      schedule(Math.max(1500, ln.text.length*58));
+    }
+  }
+  meta();
+}
+
+function enterScene(i, autoslate){
+  clearCur(); if('speechSynthesis' in window) speechSynthesis.cancel();
+  sceneIx=Math.max(0,Math.min(SCENES.length-1,i)); lineIx=-1;
+  const sc=SCENES[sceneIx];
+  show('subs',false); show('narr',false); show('idcard',false); setActive(null);
+  if(sc.kind==='card'){
+    renderCard(sc.card); meta();
+    const ms = playing ? kazoo(sc.card==='end') : 0;
+    if(sc.card==='end'){ if(playing) setPlaying(false); return; }
+    schedule(Math.max(ms,3600));
+    return;
+  }
+  buildScene(sc);
+  $('slateNo').textContent='SCEN '+sceneIx;
+  $('slateTxt').textContent=sc.slate; show('slate',true);
+  meta();
+  if(autoslate!==false) schedule(1600); // slate-tid vid uppspelning
+}
+
+function step(){
+  clearCur();
+  const sc=SCENES[sceneIx];
+  if(sc.kind==='card'){ enterScene(sceneIx+1); return; }
+  if($('slate') && !$('slate').classList.contains('hidden')){ /* lämna skylten */ }
+  if(lineIx < sc.lines.length-1){ lineIx++; playLine(); }
+  else if(sceneIx < SCENES.length-1){ enterScene(sceneIx+1); }
+  else setPlaying(false);
+}
+
+function setPlaying(on){
+  playing=on;
+  $('btnPlay').textContent = on ? '❚❚ Paus' : '▶ Spela';
+  if(on){ audio();
+    if(lineIx<=-2){ enterScene(0); }
+    else step();
+  } else { clearCur(); if('speechSynthesis' in window) speechSynthesis.cancel(); setActive(null); }
+}
+
+$('btnPlay').addEventListener('click', ()=>setPlaying(!playing));
+$('btnPrev').addEventListener('click', ()=>{ enterScene(sceneIx-1, playing); if(!playing) meta(); });
+$('btnNext').addEventListener('click', ()=>{ enterScene(sceneIx+1, playing); if(!playing) meta(); });
+stage.addEventListener('click', ()=>{
+  if(!hinted){ hinted=true; $('hint').classList.add('hidden'); }
+  audio();
+  clearCur(); if('speechSynthesis' in window) speechSynthesis.cancel();
+  const sc=SCENES[sceneIx];
+  if(lineIx<=-2){ enterScene(0,false); return; }
+  if(sc.kind==='card'){ enterScene(sceneIx+1,false); return; }
+  if(lineIx < sc.lines.length-1){ lineIx++; playLine(); if(!playing){ /* manuellt läge: replik + röst spelas ändå */ } }
+  else enterScene(sceneIx+1,false);
+});
+document.addEventListener('keydown', e=>{
+  if(e.code==='Space'){ e.preventDefault(); setPlaying(!playing); }
+  else if(e.code==='ArrowRight'){ stage.click(); }
+  else if(e.code==='ArrowLeft'){ enterScene(sceneIx-1, playing); }
+});
+
+/* startläge: visa titelkortet stilla */
+renderCard('title'); meta(); $('metaSub').textContent='Tryck ▶ Spela';
+</script>
