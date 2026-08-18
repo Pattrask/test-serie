@@ -13,3 +13,10 @@ självförtroende utan täckning) och **Bertil** (väst, glasögon, hemlig legen
 Det finns även en [animerad version av S01E01](avsnitt/S01E01-mclovin-animerad.html) —
 öppna filen i en webbläsare för uppspelning scen för scen med undertexter och röster
 (talsyntes eller "mumsel"-läge).
+
+## VovveLeken – webbshop för hundleksaker
+
+I mappen [`vovveleken/`](vovveleken/) finns en fristående svensk demo-webbshop för
+hundleksaker. Öppna [`vovveleken/index.html`](vovveleken/index.html) i en webbläsare —
+sajten är helt statisk (HTML/CSS/JavaScript utan byggsteg) med produktkatalog, sök,
+filtrering, varukorg, kassa och favoriter som sparas i webbläsaren.
